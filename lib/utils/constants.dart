@@ -1,5 +1,4 @@
 import 'package:firebase_core/firebase_core.dart';
-import '../firebase_options.dart';
 
 class AppConstants {
   static const String appName = 'PG Finder';
@@ -75,8 +74,7 @@ class AppEnv {
   static bool get isFirebaseReady {
     if (Firebase.apps.isEmpty) return false;
     try {
-      final opts = DefaultFirebaseOptions.currentPlatform;
-      return !opts.apiKey.startsWith('YOUR_');
+      return !Firebase.app().options.apiKey.startsWith('YOUR_');
     } catch (_) {
       return false;
     }

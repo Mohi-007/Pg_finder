@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:provider/provider.dart';
 import 'firebase_options.dart';
 import 'theme/app_theme.dart';
@@ -17,12 +19,16 @@ import 'utils/constants.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
-    final opts = DefaultFirebaseOptions.currentPlatform;
-    if (!opts.apiKey.startsWith('YOUR_')) {
-      await Firebase.initializeApp(options: opts);
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      await Firebase.initializeApp();
+    } else {
+      final opts = DefaultFirebaseOptions.currentPlatform;
+      if (!opts.apiKey.startsWith('YOUR_')) {
+        await Firebase.initializeApp(options: opts);
+      }
     }
   } catch (e) {
-    debugPrint('Firebase init skipped (placeholder config): $e');
+    debugPrint('Firebase initialization skipped: $e');
   }
   try {
     await NotificationService().init();
