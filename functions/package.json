@@ -1,0 +1,20 @@
+{
+  "name": "pg-finder-functions",
+  "description": "Cloud Functions for PG Finder",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "lint": "node --check index.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0"
+  },
+  "overrides": {
+    "@firebase/database-compat": "2.1.4",
+    "@firebase/database": "1.1.3"
+  },
+  "private": true
+}
