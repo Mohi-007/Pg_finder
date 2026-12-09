@@ -34,15 +34,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _performLogin(String email, String password) async {
     final auth = context.read<AuthProvider>();
-    final ok = await auth.login(email, password);
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(auth.error ?? 'Login failed'),
-          backgroundColor: AppTheme.error,
-        ),
-      );
-    }
+    await auth.login(email, password);
   }
 
   void _quickDemoLogin(String email) {
@@ -140,7 +132,44 @@ class _LoginScreenState extends State<LoginScreen> {
                       textAlign: TextAlign.center,
                       style: TextStyle(color: secondary, fontSize: 14),
                     ),
-                    if (!AppEnv.isFirebaseReady) ...[
+                    if (auth.error != null) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppTheme.error.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          auth.error!,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: AppTheme.error,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (AppEnv.isFirebaseReady) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: AppTheme.subtleSurface(context),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Text(
+                          'Firebase is connected. Sign in with your registered account or create one below. Demo accounts are only available offline.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.primaryBlue,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ] else ...[
                       const SizedBox(height: 12),
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -220,42 +249,45 @@ class _LoginScreenState extends State<LoginScreen> {
                       },
                       child: const Text("Don't have an account? Register"),
                     ),
-                    const SizedBox(height: 22),
-                    Text(
-                      'Quick Demo Login',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: secondary,
-                        fontSize: 13,
+                    if (!AppEnv.isFirebaseReady) ...[
+                      const SizedBox(height: 22),
+                      Text(
+                        'Quick Demo Login',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: secondary,
+                          fontSize: 13,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: auth.isLoading
-                                ? null
-                                : () => _quickDemoLogin(
-                                    AppConstants.demoUserEmail),
-                            icon: const Icon(Icons.person_outline, size: 18),
-                            label: const Text('Demo User'),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: auth.isLoading
+                                  ? null
+                                  : () => _quickDemoLogin(
+                                      AppConstants.demoUserEmail),
+                              icon: const Icon(Icons.person_outline, size: 18),
+                              label: const Text('Demo User'),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: auth.isLoading
-                                ? null
-                                : () => _quickDemoLogin(
-                                    AppConstants.demoOwnerEmail),
-                            icon: const Icon(Icons.home_work_outlined, size: 18),
-                            label: const Text('Demo Owner'),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: auth.isLoading
+                                  ? null
+                                  : () => _quickDemoLogin(
+                                      AppConstants.demoOwnerEmail),
+                              icon:
+                                  const Icon(Icons.home_work_outlined, size: 18),
+                              label: const Text('Demo Owner'),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),

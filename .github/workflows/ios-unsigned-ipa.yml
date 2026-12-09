@@ -1,0 +1,142 @@
+name: iOS Build (Unsigned IPA)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+      - ".env.example"
+  workflow_dispatch:
+    inputs:
+      flutter_channel:
+        description: Flutter channel
+        default: stable
+        type: choice
+        options:
+          - stable
+          - beta
+      build_mode:
+        description: Build mode
+        default: release
+        type: choice
+        options:
+          - release
+          - profile
+          - debug
+
+concurrency:
+  group: ios-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_CHANNEL: ${{ github.event.inputs.flutter_channel || 'stable' }}
+  BUILD_MODE: ${{ github.event.inputs.build_mode || 'release' }}
+  XCODE_VERSION: latest-stable
+
+jobs:
+  build-ios:
+    name: Build unsigned IPA
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: ${{ env.XCODE_VERSION }}
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: Print toolchain versions
+        run: |
+          flutter --version
+          dart --version
+          test -f ios/Podfile || {
+            echo "::error::The iOS CocoaPods Podfile is missing."
+            exit 1
+          }
+
+      - name: Cache pub packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.pub-cache
+            .dart_tool
+          key: ${{ runner.os }}-pub-${{ hashFiles('pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pub-
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: |
+            ios/Pods
+            ~/.cocoapods
+            ~/Library/Caches/CocoaPods
+          key: ${{ runner.os }}-pods-${{ hashFiles('ios/Podfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Run tests
+        run: |
+          if [ -n "$(find test -name '*_test.dart' -print -quit 2>/dev/null)" ]; then
+            flutter test --reporter expanded
+          else
+            echo "No tests found under test/ — skipping."
+          fi
+
+      - name: Read app version
+        id: version
+        run: |
+          VERSION="$(awk '$1 == "version:" { print $2; exit }' pubspec.yaml)"
+          VERSION="${VERSION%%+*}"
+          if [ -z "$VERSION" ]; then
+            echo "::error::Could not read the app version from pubspec.yaml."
+            exit 1
+          fi
+          echo "value=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Build iOS without code signing
+        run: flutter build ios --${{ env.BUILD_MODE }} --no-codesign
+
+      - name: Package unsigned IPA
+        id: package
+        run: |
+          set -euo pipefail
+          APP_DIR="build/ios/iphoneos"
+          if [ ! -d "$APP_DIR/Runner.app" ]; then
+            echo "::error::Runner.app not found in $APP_DIR."
+            exit 1
+          fi
+          mkdir -p "$APP_DIR/Payload" dist
+          cp -R "$APP_DIR/Runner.app" "$APP_DIR/Payload/"
+          IPA_NAME="pg-finder-${{ steps.version.outputs.value }}-${{ github.run_number }}.ipa"
+          (cd "$APP_DIR" && zip -qr "$IPA_NAME" Payload)
+          mv "$APP_DIR/$IPA_NAME" "dist/$IPA_NAME"
+          echo "ipa_name=${IPA_NAME}" >> "$GITHUB_OUTPUT"
+          ls -lh "dist/$IPA_NAME"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.ipa_name }}
+          path: dist/*.ipa
+          if-no-files-found: error
+          retention-days: 14

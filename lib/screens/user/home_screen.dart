@@ -275,6 +275,12 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                           itemBuilder: (_, i) {
                             final place = _quickLocations[i];
                             return ActionChip(
+                              backgroundColor: AppTheme.primaryBlue,
+                              side: BorderSide(color: AppTheme.primaryBlue),
+                              labelStyle: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                              ),
                               label: Text(place),
                               onPressed: () => _searchLocation(place),
                             );
@@ -324,9 +330,12 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: EmptyState(
-                    title: 'No PGs found nearby',
-                    message:
-                        'There are no Paying Guest listings within 15 km of this location.',
+                    title: pgProvider.allUnfilteredPgs.isEmpty
+                        ? 'No PG listings yet'
+                        : 'No PGs found nearby',
+                    message: pgProvider.allUnfilteredPgs.isEmpty
+                        ? 'No owners have published a PG yet. Photos and map locations will appear here when listings are added.'
+                        : 'There are no Paying Guest listings within 15 km of this location.',
                     actionLabel: 'Browse All PGs',
                     onAction: widget.onBrowseAll,
                   ),

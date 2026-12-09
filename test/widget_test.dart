@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:pg_finder/models/pg_model.dart';
 import 'package:pg_finder/screens/auth/register_role_screen.dart';
 import 'package:pg_finder/screens/common/compare_screen.dart';
 import 'package:pg_finder/services/quote_service.dart';
 import 'package:pg_finder/services/seed_data.dart';
+import 'package:pg_finder/services/pg_service.dart';
 import 'package:pg_finder/utils/match_score.dart';
 import 'package:pg_finder/utils/featured_pg.dart';
+import 'package:pg_finder/utils/auth_error_message.dart';
 import 'package:pg_finder/utils/validators.dart';
 import 'package:pg_finder/widgets/pg_card.dart';
 
@@ -16,6 +19,21 @@ void main() {
       expect(Validators.phone('9876543210'), isNull);
       expect(Validators.phone('12345'), isNotNull);
       expect(Validators.phone(''), isNotNull);
+    });
+
+    group('Auth error messages', () {
+      test('explains how to enable Firebase email/password authentication', () {
+        final error = FirebaseAuthException(
+          code: 'unknown',
+          message:
+              '[firebase_auth/unknown] An internal error has occurred. [ CONFIGURATION_NOT_FOUND ]',
+        );
+
+        expect(
+          authErrorMessage(error),
+          contains('enable Email/Password'),
+        );
+      });
     });
 
     test('validates email and password', () {
@@ -37,6 +55,21 @@ void main() {
       expect(ranked.first.matchScore!, greaterThan(ranked.last.matchScore!));
       // Demo user is Male preferring AC, Both food, Single/Double, 7k-13k -> pg_001 is Boys AC/Non-AC Both 8.5k-14.5k
       expect(ranked.first.id, 'pg_001');
+    });
+
+    group('Location search', () {
+      test('resolves Bengaluru quick locations without platform geocoding',
+          () async {
+        final service = PgService();
+
+        final koramangala = await service.resolveLocationQuery('Koramangala');
+        final indiranagar = await service.resolveLocationQuery('Indiranagar');
+
+        expect(koramangala?.latitude, closeTo(12.9352, 0.0001));
+        expect(koramangala?.longitude, closeTo(77.6245, 0.0001));
+        expect(indiranagar?.latitude, closeTo(12.9784, 0.0001));
+        expect(indiranagar?.longitude, closeTo(77.6408, 0.0001));
+      });
     });
 
     test('scores co-ed lower than exact gender match', () {

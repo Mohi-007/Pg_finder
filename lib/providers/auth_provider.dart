@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
+import '../utils/auth_error_message.dart';
 import '../utils/constants.dart';
 
 class AuthProvider with ChangeNotifier {
@@ -24,15 +25,36 @@ class AuthProvider with ChangeNotifier {
   Future<void> _init() async {
     try {
       if (AppEnv.isFirebaseReady) {
-        _authService.authStateChanges.listen((User? firebaseUser) async {
-          if (firebaseUser == null) {
+        _authService.authStateChanges.listen(
+          (User? firebaseUser) async {
+            try {
+              if (firebaseUser == null) {
+                _user = null;
+                _error = null;
+              } else {
+                _user = await _authService.getUserProfile(firebaseUser.uid);
+                if (_user == null) {
+                  _error =
+                      'No PG Finder profile was found for this account. Register again or contact support.';
+                } else {
+                  _error = null;
+                }
+              }
+            } catch (e) {
+              _user = null;
+              _error = authErrorMessage(e);
+            } finally {
+              _loading = false;
+              notifyListeners();
+            }
+          },
+          onError: (Object error) {
             _user = null;
-          } else if (_user == null || _user!.uid != firebaseUser.uid) {
-            _user = await _authService.getUserProfile(firebaseUser.uid);
-          }
-          _loading = false;
-          notifyListeners();
-        });
+            _error = authErrorMessage(error);
+            _loading = false;
+            notifyListeners();
+          },
+        );
       } else {
         _user = await _authService.restoreSession();
         _loading = false;
@@ -55,7 +77,7 @@ class AuthProvider with ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _error = e.toString().replaceAll('Exception: ', '');
+      _error = authErrorMessage(e);
       _loading = false;
       notifyListeners();
       return false;
@@ -80,7 +102,7 @@ class AuthProvider with ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _error = e.toString().replaceAll('Exception: ', '');
+      _error = authErrorMessage(e);
       _loading = false;
       notifyListeners();
       return false;
@@ -105,7 +127,7 @@ class AuthProvider with ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _error = e.toString().replaceAll('Exception: ', '');
+      _error = authErrorMessage(e);
       _loading = false;
       notifyListeners();
       return false;

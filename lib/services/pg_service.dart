@@ -38,22 +38,22 @@ class PgService {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return null;
 
-    // Try platform geocoder first.
+    final lower = trimmed.toLowerCase();
+    final knownMatches = _knownPlaces.entries
+        .where((entry) => lower.contains(entry.key))
+        .toList()
+      ..sort((a, b) => b.key.length.compareTo(a.key.length));
+    if (knownMatches.isNotEmpty) return knownMatches.first.value;
+
     try {
       final locations = await locationFromAddress(trimmed);
       if (locations.isNotEmpty) {
         return LatLng(locations.first.latitude, locations.first.longitude);
       }
     } catch (_) {
-      // Fall back to known city/area lookup when offline or on emulator without Play Services.
+      // Platform geocoding may be unavailable on offline devices or emulators.
     }
 
-    final lower = trimmed.toLowerCase();
-    for (final entry in _knownPlaces.entries) {
-      if (lower.contains(entry.key) || entry.key.contains(lower)) {
-        return entry.value;
-      }
-    }
     return null;
   }
 

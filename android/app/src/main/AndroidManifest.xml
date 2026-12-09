@@ -33,10 +33,9 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        <!-- Google Maps API Key — replace YOUR_MAPS_API_KEY -->
         <meta-data
             android:name="com.google.android.geo.API_KEY"
-            android:value="YOUR_MAPS_API_KEY"/>
+            android:value="${MAPS_API_KEY}"/>
 
         <!-- Android Home Screen Widget Provider for Daily Quote -->
         <receiver

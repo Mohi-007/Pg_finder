@@ -260,14 +260,21 @@ class _AllPgScreenState extends State<AllPgScreen> {
                   ? _buildMap(pgProvider.pgs)
                   : pgProvider.pgs.isEmpty && !pgProvider.isLoading
                       ? EmptyState(
-                          title: 'No PGs match your filters',
-                          message:
-                              'Try clearing filters or searching another area.',
-                          actionLabel: 'Clear Filters',
-                          onAction: () {
-                            _search.clear();
-                            pgProvider.clearFilters();
-                          },
+                          title: pgProvider.allUnfilteredPgs.isEmpty
+                              ? 'No PG listings yet'
+                              : 'No PGs match your filters',
+                          message: pgProvider.allUnfilteredPgs.isEmpty
+                              ? 'No owners have published a PG yet. Photos and map locations will appear here when listings are added.'
+                              : 'Try clearing filters or searching another area.',
+                          actionLabel: pgProvider.allUnfilteredPgs.isEmpty
+                              ? 'Refresh'
+                              : 'Clear Filters',
+                          onAction: pgProvider.allUnfilteredPgs.isEmpty
+                              ? () => pgProvider.loadAll(user: auth.user)
+                              : () {
+                                  _search.clear();
+                                  pgProvider.clearFilters();
+                                },
                         )
                       : RefreshIndicator(
                           onRefresh: () => pgProvider.loadAll(user: auth.user),
@@ -339,32 +346,53 @@ class _AllPgScreenState extends State<AllPgScreen> {
         ],
       );
     }
-    final mappable =
-        pgs.where((pg) => pg.latitude != 0 || pg.longitude != 0).toList();
+    final mappable = pgs
+        .where((pg) =>
+            pg.latitude != 0 &&
+            pg.longitude != 0 &&
+            pg.latitude >= -90 &&
+            pg.latitude <= 90 &&
+            pg.longitude >= -180 &&
+            pg.longitude <= 180)
+        .toList();
     final initialTarget = mappable.isNotEmpty
         ? LatLng(mappable.first.latitude, mappable.first.longitude)
-        : const LatLng(13.0827, 80.2707);
+        : const LatLng(12.9716, 77.5946);
 
-    return GoogleMap(
-      initialCameraPosition: CameraPosition(target: initialTarget, zoom: 12),
-      markers: mappable.map((pg) {
-        return Marker(
-          markerId: MarkerId(pg.id),
-          position: LatLng(pg.latitude, pg.longitude),
-          infoWindow: InfoWindow(
-            title: pg.name,
-            snippet: pg.rentDisplay,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => PgDetailScreen(pgId: pg.id),
+    return Stack(
+      children: [
+        GoogleMap(
+          initialCameraPosition:
+              CameraPosition(target: initialTarget, zoom: 12),
+          markers: mappable.map((pg) {
+            return Marker(
+              markerId: MarkerId(pg.id),
+              position: LatLng(pg.latitude, pg.longitude),
+              infoWindow: InfoWindow(
+                title: pg.name,
+                snippet: pg.rentDisplay,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => PgDetailScreen(pgId: pg.id),
+                  ),
+                ),
+              ),
+            );
+          }).toSet(),
+          myLocationButtonEnabled: false,
+          mapToolbarEnabled: true,
+        ),
+        if (mappable.isEmpty)
+          const Center(
+            child: Card(
+              child: Padding(
+                padding: EdgeInsets.all(14),
+                child: Text('No PG listings with map locations yet.'),
               ),
             ),
           ),
-        );
-      }).toSet(),
-      myLocationButtonEnabled: false,
-      mapToolbarEnabled: true,
+      ],
     );
   }
 }

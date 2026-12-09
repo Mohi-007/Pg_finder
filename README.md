@@ -71,7 +71,7 @@ pg_finder/
 2. Add an Android app (`com.pgfinder.pg_finder`) and download `google-services.json` into `android/app/`. The matching Android config is local and git-ignored.
 3. Add an iOS app (`com.pgfinder.pgFinder`) and download `GoogleService-Info.plist` into `ios/Runner/` (requires macOS + Xcode + Apple Developer account for device/APNs/iOS widget).
 4. For Chrome/web, register a separate **Web app** in the same Firebase project. Then run FlutterFire CLI for Android, iOS, and web so `lib/firebase_options.dart` contains a web app ID. The Android `google-services.json` alone does not configure Firebase for Chrome; without web options the browser runs in offline demo mode and roommate discovery is unavailable.
-5. Enable **Authentication (Email/Password)**, **Cloud Firestore**, **Firebase Storage**, and **Cloud Messaging**.
+5. In Firebase Console, open **Authentication → Get started → Sign-in method** and enable **Email/Password**. This initializes the Authentication config required by account registration and login. Also enable **Cloud Firestore**, **Firebase Storage**, and **Cloud Messaging**.
 6. Run FlutterFire CLI to populate `lib/firebase_options.dart`:
    ```bash
    dart pub global activate flutterfire_cli
@@ -85,7 +85,7 @@ pg_finder/
    firebase deploy --only firestore:rules,firestore:indexes,functions
    ```
    The Firebase CLI alias targets `pg-finder-de6c3`. Deploying requires a valid Firebase login, Cloud Functions billing, and the required Firebase APIs. The app subscribes devices to `all_users`; the `onPgCreated` function broadcasts details when a visible PG is added.
-8. Enable **Maps SDK for Android** and **Maps SDK for iOS** in Google Cloud Console and replace `YOUR_MAPS_API_KEY` in `android/app/src/main/AndroidManifest.xml` (and configure `GMSServices.provideAPIKey(...)` in `ios/Runner/AppDelegate.swift` for iOS). The web build uses external Maps links until a Maps JavaScript API key is configured.
+8. Enable **Maps SDK for Android** in Google Cloud Console, then set `MAPS_API_KEY=...` in the ignored `android/local.properties` file (or provide it as an environment variable when building). Restrict the key to the Android package and signing certificate. iOS must be configured separately with `GMSServices.provideAPIKey(...)`; the web build uses external Maps links until a Maps JavaScript API key is configured.
 
 The Android Google Services plugin is applied when `android/app/google-services.json` exists. Download this file from Firebase and run FlutterFire configuration before using live Firebase features. Quotes come from the bundled list; no quote API key is required.
 
@@ -95,6 +95,8 @@ The Android Google Services plugin is applied when `android/app/google-services.
 |------|-------|----------|
 | User | `user@pgfinder.demo` | `Demo@123` |
 | Owner | `owner@pgfinder.demo` | `Demo@123` |
+
+These demo accounts are available only in offline demo mode. With Firebase configured, create an account from the registration screen or sign in with a Firebase account that already has a PG Finder profile.
 
 ## Build & Run Commands
 
