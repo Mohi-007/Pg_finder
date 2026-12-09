@@ -22,7 +22,16 @@ class _OwnerShellState extends State<OwnerShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _index, children: _pages),
+      body: IndexedStack(
+        index: _index,
+        children: [
+          for (var index = 0; index < _pages.length; index++)
+            HeroMode(
+              enabled: index == _index,
+              child: _pages[index],
+            ),
+        ],
+      ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _index,
         onTap: (i) => setState(() => _index = i),

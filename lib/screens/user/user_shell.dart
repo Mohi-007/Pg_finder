@@ -29,7 +29,16 @@ class _UserShellState extends State<UserShell> {
     ];
 
     return Scaffold(
-      body: IndexedStack(index: _index, children: pages),
+      body: IndexedStack(
+        index: _index,
+        children: [
+          for (var index = 0; index < pages.length; index++)
+            HeroMode(
+              enabled: index == _index,
+              child: pages[index],
+            ),
+        ],
+      ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _index,
         onTap: (i) => setState(() => _index = i),

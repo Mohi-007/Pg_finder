@@ -1,4 +1,5 @@
 import 'package:carousel_slider/carousel_slider.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:provider/provider.dart';
@@ -296,24 +297,34 @@ class _PgDetailScreenState extends State<PgDetailScreen> {
                     borderRadius: BorderRadius.circular(14),
                     child: SizedBox(
                       height: 210,
-                      child: GoogleMap(
-                        initialCameraPosition: CameraPosition(
-                          target: pg.latLng,
-                          zoom: 15,
-                        ),
-                        markers: {
-                          Marker(
-                            markerId: MarkerId(pg.id),
-                            position: pg.latLng,
-                            infoWindow: InfoWindow(
-                              title: pg.name,
-                              snippet: pg.address,
+                      child: kIsWeb
+                          ? ColoredBox(
+                              color: AppTheme.subtleSurface(context),
+                              child: const Center(
+                                child: Text(
+                                  'Use “Open Maps” to see this location on the web.',
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            )
+                          : GoogleMap(
+                              initialCameraPosition: CameraPosition(
+                                target: pg.latLng,
+                                zoom: 15,
+                              ),
+                              markers: {
+                                Marker(
+                                  markerId: MarkerId(pg.id),
+                                  position: pg.latLng,
+                                  infoWindow: InfoWindow(
+                                    title: pg.name,
+                                    snippet: pg.address,
+                                  ),
+                                ),
+                              },
+                              zoomControlsEnabled: false,
+                              myLocationButtonEnabled: false,
                             ),
-                          ),
-                        },
-                        zoomControlsEnabled: false,
-                        myLocationButtonEnabled: false,
-                      ),
                     ),
                   ),
                   const SizedBox(height: 6),

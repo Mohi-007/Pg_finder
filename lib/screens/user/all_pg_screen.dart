@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:provider/provider.dart';
 import '../../models/pg_model.dart';
@@ -306,6 +307,38 @@ class _AllPgScreenState extends State<AllPgScreen> {
   }
 
   Widget _buildMap(List<PgModel> pgs) {
+    if (kIsWeb) {
+      return Column(
+        children: [
+          const Padding(
+            padding: EdgeInsets.all(12),
+            child: Text(
+              'Interactive maps need a Google Maps web API key. Select a listing to view its map.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              itemCount: pgs.length,
+              itemBuilder: (context, index) {
+                final pg = pgs[index];
+                return ListTile(
+                  leading: const Icon(Icons.location_on_outlined),
+                  title: Text(pg.name),
+                  subtitle: Text('${pg.address} • ${pg.rentDisplay}'),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PgDetailScreen(pgId: pg.id),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      );
+    }
     final mappable =
         pgs.where((pg) => pg.latitude != 0 || pg.longitude != 0).toList();
     final initialTarget = mappable.isNotEmpty

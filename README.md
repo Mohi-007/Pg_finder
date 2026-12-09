@@ -68,15 +68,16 @@ pg_finder/
 ## Firebase & Maps Setup (Required External Credentials)
 
 1. Create a Firebase project in [Firebase Console](https://console.firebase.google.com).
-2. Add an Android app (`com.pgfinder.pg_finder`) and download `google-services.json` into `android/app/`.
+2. Add an Android app (`com.pgfinder.pg_finder`) and download `google-services.json` into `android/app/`. The matching Android config is local and git-ignored.
 3. Add an iOS app (`com.pgfinder.pgFinder`) and download `GoogleService-Info.plist` into `ios/Runner/` (requires macOS + Xcode + Apple Developer account for device/APNs/iOS widget).
-4. Enable **Authentication (Email/Password)**, **Cloud Firestore**, **Firebase Storage**, and **Cloud Messaging**.
-5. Run FlutterFire CLI to populate `lib/firebase_options.dart`:
+4. For Chrome/web, register a separate **Web app** in the same Firebase project. Then run FlutterFire CLI for Android, iOS, and web so `lib/firebase_options.dart` contains a web app ID. The Android `google-services.json` alone does not configure Firebase for Chrome; without web options the browser runs in offline demo mode and roommate discovery is unavailable.
+5. Enable **Authentication (Email/Password)**, **Cloud Firestore**, **Firebase Storage**, and **Cloud Messaging**.
+6. Run FlutterFire CLI to populate `lib/firebase_options.dart`:
    ```bash
    dart pub global activate flutterfire_cli
-   flutterfire configure
+   flutterfire configure --platforms=android,ios,web
    ```
-6. Install Cloud Functions dependencies and deploy Firestore rules, indexes, and the Cloud Function (`functions/index.js`):
+7. Install Cloud Functions dependencies and deploy Firestore rules, indexes, and the Cloud Function (`functions/index.js`):
    ```bash
    cd functions
    npm install
@@ -84,7 +85,7 @@ pg_finder/
    firebase deploy --only firestore:rules,firestore:indexes,functions
    ```
    The Firebase CLI alias targets `pg-finder-de6c3`. Deploying requires a valid Firebase login, Cloud Functions billing, and the required Firebase APIs. The app subscribes devices to `all_users`; the `onPgCreated` function broadcasts details when a visible PG is added.
-7. Enable **Maps SDK for Android** and **Maps SDK for iOS** in Google Cloud Console and replace `YOUR_MAPS_API_KEY` in `android/app/src/main/AndroidManifest.xml` (and configure `GMSServices.provideAPIKey(...)` in `ios/Runner/AppDelegate.swift` for iOS).
+8. Enable **Maps SDK for Android** and **Maps SDK for iOS** in Google Cloud Console and replace `YOUR_MAPS_API_KEY` in `android/app/src/main/AndroidManifest.xml` (and configure `GMSServices.provideAPIKey(...)` in `ios/Runner/AppDelegate.swift` for iOS). The web build uses external Maps links until a Maps JavaScript API key is configured.
 
 The Android Google Services plugin is applied when `android/app/google-services.json` exists. Download this file from Firebase and run FlutterFire configuration before using live Firebase features. Quotes come from the bundled list; no quote API key is required.
 

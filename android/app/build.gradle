@@ -12,7 +12,7 @@ if (file("google-services.json").exists()) {
 android {
     namespace = "com.pgfinder.pg_finder"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    ndkVersion = "30.0.16248370"
 
     compileOptions {
         coreLibraryDesugaringEnabled = true
